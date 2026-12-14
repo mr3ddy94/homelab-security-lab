@@ -1,0 +1,28 @@
+name: Lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wazuh rules are well-formed XML
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils
+          # Wazuh rule files have several top-level <group> elements, so wrap before checking
+          for f in wazuh/rules/*.xml; do
+            { echo '<root>'; sed '1,/-->/d' "$f"; echo '</root>'; } | xmllint --noout - && echo "OK $f"
+          done
+      - name: Custom rule IDs are unique and in the 100000-120000 range
+        run: |
+          ids=$(grep -oP '<rule id="\K[0-9]+' wazuh/rules/*.xml)
+          dups=$(echo "$ids" | sort | uniq -d); [ -z "$dups" ] || { echo "Duplicate IDs: $dups"; exit 1; }
+          for id in $ids; do [ "$id" -ge 100000 ] && [ "$id" -le 120000 ] || { echo "Out of range: $id"; exit 1; }; done
+          echo "Rule IDs OK: $(echo $ids)"
+      - name: Shell scripts pass shellcheck
+        run: shellcheck scripts/*.sh
+      - name: Sample JSON is valid
+        run: python3 -m json.tool logtest/suricata-nmap.json > /dev/null

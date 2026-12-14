@@ -1,0 +1,67 @@
+<!--
+  Custom Wazuh detection rules - homelab-security-lab
+  Location on the Wazuh server: /var/ossec/etc/rules/local_rules.xml
+  Custom rule IDs must be in the 100000-120000 range.
+
+  Validate after every change:
+    sudo /var/ossec/bin/wazuh-logtest          # paste a sample from ../../logtest/
+    sudo systemctl restart wazuh-manager
+-->
+
+<group name="local,recon,suricata,">
+
+  <!-- 100200: Nmap scan seen by Suricata (ET Open "ET SCAN" signatures).
+       Parent 86601 = "Suricata: Alert - $(alert.signature)" in the default ruleset. -->
+  <rule id="100200" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)ET SCAN.*(nmap|port ?scan)</field>
+    <description>Custom: Nmap scan detected from $(src_ip) against $(dest_ip)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+  <!-- 100201: Many scan alerts from one source in a short window = active recon campaign -->
+  <rule id="100201" level="10" frequency="10" timeframe="120">
+    <if_matched_sid>100200</if_matched_sid>
+    <same_source_ip />
+    <description>Custom: Sustained network scanning from $(src_ip) (10+ scan alerts in 2 min)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<group name="local,audit,attack,">
+
+  <!-- 100210: Program from the suspicious-programs CDB list executed on a Linux host.
+       Requires the auditd execve rule in ../../auditd/wazuh-exec.rules and the list
+       in ../lists/suspicious-programs registered in ossec.conf <ruleset>.
+       Parent 80792 = "Audit: Command: $(audit.exe)". -->
+  <rule id="100210" level="12">
+    <if_sid>80792</if_sid>
+    <list field="audit.command" lookup="match_key">etc/lists/suspicious-programs</list>
+    <description>Custom: Suspicious program executed - possible reverse shell tooling ($(audit.command) by uid $(audit.uid))</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<group name="local,windows,privilege,">
+
+  <!-- 100220: Member added to a highly privileged AD group.
+       4728 = added to security-enabled global group, 4732 = local group, 4756 = universal group. -->
+  <rule id="100220" level="13">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4728$|^4732$|^4756$</field>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)^(Domain Admins|Enterprise Admins|Schema Admins|Administrators)$</field>
+    <description>Custom: $(win.eventdata.memberName) added to privileged group $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+</group>

@@ -1,0 +1,6 @@
+# Log every command executed by a real (logged-in) user so Wazuh can match it
+# against the suspicious-programs CDB list (rule 100210).
+#   sudo cp wazuh-exec.rules /etc/audit/rules.d/ && sudo augenrules --load
+#   sudo auditctl -l | grep audit-wazuh-c     # verify
+-a exit,always -F auid>=1000 -F auid!=-1 -F arch=b64 -S execve -k audit-wazuh-c
+-a exit,always -F auid>=1000 -F auid!=-1 -F arch=b32 -S execve -k audit-wazuh-c

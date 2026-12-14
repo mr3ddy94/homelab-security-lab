@@ -1,0 +1,10 @@
+nc:red
+ncat:red
+netcat:red
+socat:red
+nmap:yellow
+tcpdump:yellow
+masscan:yellow
+hydra:red
+msfconsole:red
+msfvenom:red

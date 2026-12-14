@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-02T03:14:07.512345+0000","flow_id":1234567890123456,"in_iface":"enp0s8","event_type":"alert","src_ip":"10.10.10.5","src_port":54321,"dest_ip":"10.10.10.20","dest_port":22,"proto":"TCP","alert":{"action":"allowed","gid":1,"signature_id":2009582,"rev":3,"signature":"ET SCAN NMAP -sS window 1024","category":"Attempted Information Leak","severity":2}}

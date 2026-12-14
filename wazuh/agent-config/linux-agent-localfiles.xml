@@ -1,0 +1,22 @@
+<!--
+  Add inside <ossec_config> in /var/ossec/etc/ossec.conf on Linux agents
+  (ubuntu-web01, ubuntu-db01), then: sudo systemctl restart wazuh-agent
+-->
+
+<!-- auditd: feeds rule 100210 -->
+<localfile>
+  <log_format>audit</log_format>
+  <location>/var/log/audit/audit.log</location>
+</localfile>
+
+<!-- Apache access log (DVWA on ubuntu-web01): web attack rules 31100-31199 -->
+<localfile>
+  <log_format>apache</log_format>
+  <location>/var/log/apache2/access.log</location>
+</localfile>
+
+<!-- File integrity monitoring on web root and SSH config -->
+<syscheck>
+  <directories realtime="yes" check_all="yes">/var/www/html</directories>
+  <directories realtime="yes" check_all="yes">/etc/ssh</directories>
+</syscheck>
